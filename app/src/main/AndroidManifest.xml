@@ -41,6 +41,10 @@
         <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="smsto" /></intent>
         <!-- saturn-apps / saturn-open-app: the apps on the home screen (not every package). -->
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <!-- Speech recognition, for Dictation.kt: isRecognitionAvailable() looks for the
+             recognition service, and the ACTION_RECOGNIZE_SPEECH system dialog needs the activity. -->
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
     </queries>
 
     <application

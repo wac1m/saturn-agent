@@ -371,6 +371,7 @@ fun TaskScreen(t: TaskUi, shared: SharedTransitionScope, visibility: AnimatedVis
         Builtin("changelog", "What's new in pi") { sheet = "changelog" },
         Builtin("stop", "Stop the current run", tag = "app") { UiStore.stop(t) },
         Builtin("quit", "End this task's pi process", tag = "app") { TaskManager.stop(t.task) },
+        Builtin("voice", "Start voice dictation", tag = "app") { UiStore.voiceRequest = true },
     )
     val commands = paletteOf(builtins)
 
@@ -716,6 +717,7 @@ fun TaskScreen(t: TaskUi, shared: SharedTransitionScope, visibility: AnimatedVis
                         value = input, onValue = { input = it },
                         placeholder = "Ask Saturn · task #${t.task.number}…",
                         commands = commands,
+                        acceptVoiceRequest = true,
                         attachments = attachments.toList(), attach = pick, onRemoveAttachment = { attachments.remove(it) },
                         onSend = { text ->
                             input = TextFieldValue("")

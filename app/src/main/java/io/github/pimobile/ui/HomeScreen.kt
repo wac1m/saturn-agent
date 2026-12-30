@@ -318,6 +318,7 @@ fun HomeScreen(
         Builtin("settings", "App settings", tag = "app") { sheet = "settings" },
         Builtin("reload", "Reload extensions & skills in idle tasks") { io.github.pimobile.runtime.TaskManager.restartIdle(); io.github.pimobile.ui.state.Control.restart(); UiStore.clearCommands() },
         Builtin("changelog", "What's new in pi") { sheet = "changelog" },
+        Builtin("voice", "Start voice dictation", tag = "app") { UiStore.voiceRequest = true },
     )
     val commands = paletteOf(builtins)
 
