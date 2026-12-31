@@ -23,6 +23,8 @@ Saturn's own code is Apache-2.0 (see [LICENSE](LICENSE)). The app also ships the
 | Pi example extensions: subagent (bundled unchanged) and ideas from plan-mode, todo, protected-paths, git-checkpoint | MIT | https://github.com/earendil-works/pi |
 | Termux terminal-emulator and terminal-view | Apache-2.0 | https://github.com/termux/termux-app |
 | AndroidX, Jetpack Compose, CameraX | Apache-2.0 | https://developer.android.com/jetpack |
+| tinyasr speech recognition + models (downloaded on first use), Silero VAD (MIT) | Apache-2.0 | https://github.com/dkaraush/tinyasr , https://huggingface.co/TelegramMessenger/TinyASR |
+| tinyasr-android JNI wrapper (`app/libs/tinyasr-android-release.aar`) | Apache-2.0 | https://github.com/imgndragon/tinyasr-android |
 | Inter, JetBrains Mono fonts | SIL OFL 1.1 | see [NOTICE-fonts.txt](NOTICE-fonts.txt) |
 
 The command-line tools are the unmodified Termux builds, downloaded and checked against the

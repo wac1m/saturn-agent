@@ -79,6 +79,14 @@ fun SettingsSheet(onDismiss: () -> Unit) {
                 Divider()
                 Item(PhIcons.Speaker, "Voice", "Your phone's voice · " + String.format(java.util.Locale.US, "%.2f", io.github.pimobile.device.Voice.speed).trimEnd('0').trimEnd('.') + "x",
                     tint = Ph.Amber) { open = "voice" }
+                Divider()
+                val dctx = androidx.compose.ui.platform.LocalContext.current
+                val dpack = io.github.pimobile.device.TinyAsr.selectedPack(dctx)
+                val dsub = if (io.github.pimobile.device.TinyAsr.backend(dctx) == "phone") "Phone recognizer"
+                    else if (io.github.pimobile.device.TinyAsr.isReady(dctx, dpack))
+                        "On-device tinyasr · " + io.github.pimobile.device.TinyAsr.langName(io.github.pimobile.device.TinyAsr.selectedLanguage(dctx, dpack))
+                    else "On-device tinyasr · model not downloaded"
+                Item(PhIcons.Mic, "Dictation", dsub, tint = Ph.Amber) { open = "dictation" }
             }
 
             Group("Connections") {
@@ -151,6 +159,7 @@ fun SettingsSheet(onDismiss: () -> Unit) {
         "login" -> LoginSheet { open = null }
         "model" -> ModelSheet(null) { open = null }
         "voice" -> VoiceSheet { open = null }
+        "dictation" -> DictationSheet { open = null }
         "memory" -> MemorySheet { open = null }
         "github" -> GitHubSheet { open = null }
         "computers" -> ComputersSheet { open = null }
@@ -311,14 +320,14 @@ private fun UpdateRows() {
 }
 
 @Composable
-private fun Group(title: String?, content: @Composable () -> Unit) {
+internal fun Group(title: String?, content: @Composable () -> Unit) {
     if (title != null) Text(title.uppercase(), style = Ph.label, modifier = Modifier.padding(start = 28.dp, top = 18.dp, bottom = 8.dp))
     Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Ph.Raised)
         .border(1.dp, Ph.Line, RoundedCornerShape(18.dp))) { content() }
 }
 
 @Composable
-private fun Divider() = HorizontalDivider(Modifier.padding(start = 66.dp), thickness = 1.dp, color = Ph.Line)
+internal fun Divider() = HorizontalDivider(Modifier.padding(start = 66.dp), thickness = 1.dp, color = Ph.Line)
 
 @Composable
 private fun IconTile(icon: ImageVector, tint: Color) {
@@ -328,7 +337,7 @@ private fun IconTile(icon: ImageVector, tint: Color) {
 }
 
 @Composable
-private fun Item(icon: ImageVector, title: String, sub: String?, tint: Color = Ph.TextSoft, subColor: Color = Ph.TextBody,
+internal fun Item(icon: ImageVector, title: String, sub: String?, tint: Color = Ph.TextSoft, subColor: Color = Ph.TextBody,
                  trailing: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable { onClick() }.padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -343,7 +352,7 @@ private fun Item(icon: ImageVector, title: String, sub: String?, tint: Color = P
 }
 
 @Composable
-private fun Toggle(icon: ImageVector, title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun Toggle(icon: ImageVector, title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Item(icon, title, sub, trailing = {
         Switch(checked = checked, onCheckedChange = null, colors = SwitchDefaults.colors(
             checkedTrackColor = Ph.Amber, checkedThumbColor = Ph.AmberInk,
