@@ -81,6 +81,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation(project(":terminal"))
+    // On-device dictation (tinyasr): prebuilt JNI libraries + Kotlin wrapper (app/libs/README.md).
+    implementation(files("libs/tinyasr-android-release.aar"))
     implementation("androidx.camera:camera-camera2:1.4.2")
     implementation("androidx.camera:camera-lifecycle:1.4.2")
     // AppFunctions: Saturn's actions for Gemini and other approved assistants (Android 16+).

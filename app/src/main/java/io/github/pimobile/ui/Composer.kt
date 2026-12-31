@@ -248,6 +248,7 @@ fun Composer(
     val dictation = remember { Dictation(context) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { dictation.stopAndRelease() } }
     var dictationBase by remember { mutableStateOf("") }
+    var downloading by remember { mutableStateOf<Pair<String, Float>?>(null) }
     fun put(t: String) = onValue(TextFieldValue(t, selection = androidx.compose.ui.text.TextRange(t.length)))
     fun listen() {
         dictationBase = text.trimEnd().let { if (it.isEmpty()) "" else "$it " }
@@ -257,24 +258,46 @@ fun Composer(
             onError = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() },
         )
     }
+    var startDictation: () -> Unit = {}
     val micPermission = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) listen() else android.widget.Toast.makeText(context, "Microphone permission is needed to talk to Saturn", android.widget.Toast.LENGTH_SHORT).show()
+        if (ok) startDictation() else android.widget.Toast.makeText(context, "Microphone permission is needed to talk to Saturn", android.widget.Toast.LENGTH_SHORT).show()
     }
     // Phones without an in-app recognizer: Android's own dialog.
     val systemDialog = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
         r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { put(text.trimEnd().let { t -> if (t.isEmpty()) it else "$t $it" }) }
     }
-    fun startDictation() {
+    startDictation = dictation@{
+        if (downloading != null) return@dictation
         when {
             !dictation.available -> runCatching {
                 systemDialog.launch(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                     .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM))
             }.onFailure { android.widget.Toast.makeText(context, "No speech recognizer on this phone", android.widget.Toast.LENGTH_SHORT).show() }
-            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
-                android.content.pm.PackageManager.PERMISSION_GRANTED -> listen()
-            else -> micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED -> micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+            else -> {
+                val missing = dictation.missingModel()
+                if (missing == null) listen()
+                else {
+                    // First use: fetch the on-device model, then start listening right away.
+                    val label = io.github.pimobile.device.TinyAsr.langName(io.github.pimobile.device.TinyAsr.selectedLanguage(context, missing))
+                    downloading = label to 0f
+                    scope.launch {
+                        val err = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching {
+                                io.github.pimobile.device.TinyAsr.download(context, missing) { p ->
+                                    android.os.Handler(android.os.Looper.getMainLooper()).post { downloading = label to p }
+                                }
+                            }.exceptionOrNull()
+                        }
+                        downloading = null
+                        if (err == null) listen()
+                        else android.widget.Toast.makeText(context, err.message ?: "Couldn't download the speech model", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
         }
     }
     if (acceptVoiceRequest && UiStore.composeRequest) androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -464,11 +487,16 @@ fun Composer(
                 decorationBox = { inner ->
                     Box {
                         if (text.isEmpty()) androidx.compose.animation.AnimatedContent(
-                            when { dictation.listening -> "Listening…"; hint -> hintText; else -> placeholder }, label = "placeholder",
+                            when {
+                                dictation.listening -> "Listening…"
+                                downloading != null -> "Downloading ${downloading!!.first}… ${(downloading!!.second * 100).toInt().coerceIn(0, 100)}%"
+                                hint -> hintText
+                                else -> placeholder
+                            }, label = "placeholder",
                             transitionSpec = { (fadeIn(androidx.compose.animation.core.tween(380)) + slideInVertically { it / 3 }) togetherWith
                                 (fadeOut(androidx.compose.animation.core.tween(240)) + slideOutVertically { -it / 3 }) }) { ph ->
                             Text(ph, maxLines = 1, style = Ph.body.copy(fontSize = 16.sp,
-                                color = if (dictation.listening || ph == hintText) Ph.Amber.copy(alpha = if (ph == hintText) 0.85f else 1f) else Ph.Muted))
+                                color = if (dictation.listening || downloading != null || ph == hintText) Ph.Amber.copy(alpha = if (ph == hintText) 0.85f else 1f) else Ph.Muted))
                         }
                         inner()
                     }
